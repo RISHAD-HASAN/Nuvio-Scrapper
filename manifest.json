@@ -1,0 +1,98 @@
+{
+  "name": "Nuvio Custom Providers",
+  "version": "1.0.0",
+  "scrapers": [
+    {
+      "id": "4khdhub",
+      "name": "4KHDHub",
+      "description": "4KHDHub streams with release tags, codecs and separate quality choices",
+      "version": "1.0.0",
+      "author": "Community fork (upstream: Nuvio Team)",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/4khdhub.js",
+      "enabled": true,
+      "formats": [
+        "mkv"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=4khdhub.one&sz=128",
+      "contentLanguage": [
+        "en"
+      ],
+      "hasSettings": false
+    },
+    {
+      "id": "hdhub4u",
+      "name": "HDHub4u",
+      "description": "HDHub4u streams with release tags, codecs and separate quality choices",
+      "version": "1.0.0",
+      "author": "Community fork (upstream: Nuvio Team)",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/hdhub4u.js",
+      "enabled": true,
+      "formats": [
+        "mkv",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=new17.hdhub4u.cl&sz=128",
+      "contentLanguage": [
+        "en",
+        "hi"
+      ],
+      "hasSettings": false
+    },
+    {
+      "id": "joya9tv",
+      "name": "Joya9TV",
+      "description": "Movie and TV streams with release-specific quality, source and codec labels",
+      "version": "1.0.0",
+      "author": "Community adaptation; upstream layouts: StreamX/Vega (see NOTICE.md)",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/joya9tv.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mkv",
+        "mp4",
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "bn",
+        "hi",
+        "en"
+      ]
+    },
+    {
+      "id": "cinedoze",
+      "name": "CineDoze",
+      "description": "1080p+ movies and TV, including clearly labelled combined-episode files",
+      "version": "1.0.0",
+      "author": "Community adaptation (see NOTICE.md)",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/cinedoze.js",
+      "enabled": true,
+      "hasSettings": false,
+      "formats": [
+        "mkv",
+        "mp4",
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "bn",
+        "hi",
+        "en"
+      ]
+    }
+  ]
+}
