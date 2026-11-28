@@ -1,120 +1,105 @@
-# Nuvio Custom Providers
+# Nuvio Scrapper
 
-**4KHDHub, HDHub4u, Joya9TV and CineDoze for Nuvio—with clear, release-specific stream labels.**
+Movie and TV providers for Nuvio, with clear release information and separate quality choices.
 
-A community-maintained provider repository for finding movie and TV streams from supported third-party sources. Compare available releases by resolution, source, codec and colour range without adding labels the source never supplied.
+**4KHDHub · HDHub4u · Joya9TV · CineDoze**
 
-[Install in Nuvio](#installation) · [Supported providers](#supported-providers) · [Stream labels](#understanding-stream-labels) · [Report an issue](https://github.com/RISHAD-HASAN/Nuvio-Scrapper/issues)
+[Installation](#installation) · [Providers](#providers) · [Stream information](#stream-information) · [Report an issue](https://github.com/RISHAD-HASAN/Nuvio-Scrapper/issues)
 
 ## Installation
 
-Copy this repository URL:
+Add this repository URL in Nuvio:
 
 ```text
 https://raw.githubusercontent.com/RISHAD-HASAN/Nuvio-Scrapper/main/manifest.json
 ```
 
-1. Open **Nuvio → Settings → Plugins / Local Scrapers**. Menu names vary by client.
-2. Add the URL above and install or refresh the repository.
+1. Open **Settings → Plugins / Local Scrapers** in a compatible Nuvio client.
+2. Add the URL above and install the repository.
 3. Enable the providers you want to use.
-4. Open a movie or episode and select an available stream.
+4. Open a movie or episode to browse available releases.
 
-Use a Nuvio build that supports JavaScript provider plugins. These are installed under **Plugins / Local Scrapers**, not the separate Stremio-style Addons section. You do not need to clone this repository or install Node.js to use the providers.
+Menu names may vary between Nuvio versions. These JavaScript providers belong in the **Plugins / Local Scrapers** section, not Stremio-style Addons. No server or local Node.js installation is needed to use them.
 
-> Already using 4KHDHub or HDHub4u from another repository? Enable only one copy of each to avoid duplicate requests and results.
+If the same provider is installed from another repository, enable only one copy to avoid duplicate results.
 
-## Supported providers
+## Providers
 
-| Provider | Content | Highlights |
+| Provider | Content | Quality selection |
 |---|---|---|
-| **4KHDHub** | Movies & TV | Multiple release choices, including 4K where offered by the source |
-| **HDHub4u** | Movies & TV | Release-specific quality, source, codec and colour-range information |
-| **Joya9TV** | Movies & TV | Bengali and other available titles, with higher-resolution releases processed first |
+| **4KHDHub** | Movies and TV | Available releases, including 4K where offered |
+| **HDHub4u** | Movies and TV | Available releases with source, codec and range details |
+| **Joya9TV** | Movies and TV | Bengali and other available titles; higher resolutions processed first |
+| **CineDoze** | Movies and TV | **1080p and above only**, including explicitly numbered combined episodes |
 
-| **CineDoze** | Movies & TV¹ | 1080p and higher only, individual sizes and separate release choices |
+Availability depends on the source website and its linked hosts. Not every title, resolution or mirror will produce a playable result.
 
-¹ TV support matches explicit single episodes and episode ranges. Combined files are labelled with their full episode span and start at the beginning; automatic episode seeking is not available. Unlabelled packs and archives are skipped.
+### CineDoze episode ranges
 
-Available titles, languages, resolutions and hosts depend on each source. A provider may return no results for a particular movie or episode, and a listed link may expire or fail to play. This repository does not guarantee every title, host or Nuvio client will work.
-
-## Features
-
-- **Informative stream names:** known file size near the provider name, plus resolution, WEB-DL/WEBRip/BluRay source, codec and explicit range tags where supplied.
-- **Raw source abbreviations:** tags such as `NF`, `AMZN`, `MA` and `CRAVE` stay abbreviated rather than being expanded into guessed service names.
-- **Release-specific metadata:** filenames and individual release headings take priority over mixed page-wide tags.
-- **Explicit REMUX identification:** a BluRay release is labelled REMUX only when the source says so.
-- **Quality sorting and duplicate handling:** compare available releases without collapsing different signed URLs into one result.
-- **Host-link handling:** supported Pixeldrain and 10Gbps routes resolve intermediate pages and check media headers before listing a result.
-- **Direct plugin installation:** no additional self-hosted server is required by this package.
-
-## Understanding stream labels
-
-An available release may appear as:
+Some TV releases combine several episodes into one video. The provider matches the requested episode to the stated range and labels the result clearly:
 
 ```text
-4KHDHub - FSL 2160p | 65.4 GB | BluRay REMUX | Dolby Vision / HDR | H.265
-HDHub4u FSL | 4.2 GB | AMZN WEB-DL | H.265
-Joya9TV 1080p | 1.86 GB | WEB-DL | H.264
+Combined episodes 9–16 · starts at beginning
 ```
 
-These examples illustrate the label format, not guaranteed results for a particular title. Display details vary by Nuvio client and host.
+This opens the complete video from the beginning, not at an episode-specific timestamp. The displayed size is the size of the whole file. Standalone episode releases are preferred when available; unlabelled packs and explicitly identified archives are skipped.
 
-| Label | Meaning |
-|---|---|
-| `2160p`, `1080p`, `720p`, `480p` | Resolution advertised by the release or filename |
-| `WEB-DL` / `WEBRip` | Distinct source types; one is not substituted for the other |
-| `BluRay REMUX` | A BluRay release explicitly identified as REMUX |
-| `HDR`, `Dolby Vision`, `SDR` | Colour-range information explicitly supplied by the release |
-| `H.264`, `H.265`, `AV1` | Video codec identified in release metadata |
+## Stream information
 
-**File sizes:** reported individual-file sizes are shown in MB, GB or TB. Media response headers take precedence where available; otherwise the provider uses known per-file release metadata. Missing sizes are omitted, and Joya9TV season-container totals are not reused as episode sizes. Larger files can indicate less compression, but are not a guarantee of better picture quality. Resolution-first ordering remains unchanged; Nuvio may apply its own sorting.
+Stream names show the information available for each release:
 
-**Missing metadata stays missing.** Untagged releases are not assumed to be SDR, and 4K, HEVC or 10-bit alone does not establish HDR. Source abbreviations are read heuristically from release metadata; filenames are not standardized, so ambiguous tags may occasionally be misidentified.
+- **Resolution:** such as 1080p or 2160p.
+- **File size:** shown when supplied by the host or release metadata.
+- **Source:** distinct WEB-DL, WEBRip, BluRay and explicit REMUX labels.
+- **Video codec:** such as H.264, H.265 or AV1.
+- **Colour range:** HDR, Dolby Vision or SDR only when explicitly identified.
 
-## Keeping providers up to date
+Source abbreviations such as `NF`, `AMZN`, `MA` and `CRAVE` remain as written. Missing information is left out rather than guessed: 4K, HEVC and 10-bit alone do not establish HDR.
 
-Refresh this repository from Nuvio’s plugin settings to retrieve published updates, then reopen the title’s stream list. Reopening a title also requests fresh links when a host’s signed URLs have expired.
+Metadata stays tied to the individual release rather than a mixed-quality page heading. File sizes are not quality scores, and a season-container total is not treated as an individual episode size. Nuvio may apply its own display and sorting preferences.
 
-If provider cards or labels appear outdated, restart Nuvio. If the problem persists, remove and re-add **this repository**; clearing all app data should not be necessary.
+## Updates
+
+Refresh the repository in Nuvio’s plugin settings to retrieve published changes. Reopen a title’s stream list to request fresh links when a host URL has expired.
+
+If an update does not appear, restart Nuvio. If necessary, remove and re-add this plugin repository; clearing all app data should not be needed.
 
 ## Troubleshooting
 
-**No streams for a title**
-- Confirm the repository and the relevant provider are enabled.
-- Check whether the source website is reachable on your network.
-- Try another title to distinguish a title-specific issue from a provider-wide failure.
+| Problem | What to check |
+|---|---|
+| No results | Confirm the provider is enabled, check source-site access, and try another title. |
+| Missing resolution | A release may be listed on the website while its host is unavailable or unsupported. CineDoze intentionally excludes anything below 1080p. |
+| Stream will not play | Reopen the stream list for a fresh URL, or try another release or host. |
+| Wrong episode | Check whether the result is labelled as a combined video, then report the title, season and episode if the match is incorrect. |
 
-**A resolution is missing**
-- Refresh the title’s stream list. A higher-quality release may exist on the website while its host is unavailable or cannot be resolved by the provider.
-- Allow the search to finish. Results depend on the source, host response times and Nuvio’s request deadline.
+Links may expire, hosts may restrict access, and playback compatibility varies by client and player. Finding a media link does not guarantee it will remain available.
 
-**A listed stream will not play**
-- Reopen the stream list to obtain a fresh link, or choose another release or host.
-- A successful extraction does not guarantee that the remote file remains available or is compatible with your player.
-
-For Joya9TV-specific details, see the [provider guide](docs/JOYA9TV.md).
+Provider guides: [Joya9TV](docs/JOYA9TV.md) · [CineDoze](docs/CINEDOZE.md).
 
 ## Reporting an issue
 
-[Open an issue](https://github.com/RISHAD-HASAN/Nuvio-Scrapper/issues) with:
+[Open an issue](https://github.com/RISHAD-HASAN/Nuvio-Scrapper/issues) and include:
 
-- Provider name and the version shown in Nuvio.
+- Provider name and version.
 - Movie title and year, or series title, season and episode.
-- Nuvio version, operating system and a screenshot of the problem.
-- Whether the source page is reachable in your browser.
+- Nuvio version and operating system.
+- A brief description of the problem and the source-page URL, if available.
 
-**Do not post passwords, API keys, account cookies or full signed playback URLs.** For sensitive issues, review the [security notes](SECURITY.md) before sharing details.
+Remove passwords, API keys, cookies and signed playback URLs from screenshots or logs before sharing them. See [SECURITY.md](SECURITY.md) for security guidance.
 
-## Contributing
+## Development
 
-Provider source lives in `src/`; Nuvio loads the generated standalone files in `providers/`. See the [development guide](docs/DEVELOPMENT.md) before submitting changes, and check the [changelog](CHANGELOG.md) for recent updates.
+Source files live in `src/`; Nuvio loads the generated standalone files in `providers/`.
 
-## Credits and licensing
+See the [development guide](docs/DEVELOPMENT.md) for setup and build instructions, the [publishing guide](docs/PUBLISHING.md) for repository layout, and the [changelog](CHANGELOG.md) for release notes.
 
-Based on provider work from [NuvioPlugin / All-in-One-Nuvio](https://github.com/NuvioPlugin/All-in-One-Nuvio). Joya9TV adapts layouts reviewed in [StreamX Addons](https://github.com/AeonCoreX-Lab/streamx-addons), with domain references from [Phisher’s registry](https://github.com/phisher98/TVVVV).
+## Credits
 
-This is an independent community project, not an official Nuvio release. Read [NOTICE.md](NOTICE.md) for source attribution and licensing limitations before redistributing.
+This project builds on provider code from [NuvioPlugin / All-in-One-Nuvio](https://github.com/NuvioPlugin/All-in-One-Nuvio), Joya9TV layouts from [StreamX Addons](https://github.com/AeonCoreX-Lab/streamx-addons), and domain references from [Phisher’s registry](https://github.com/phisher98/TVVVV).
+
+Source attribution and licensing limitations are documented in [NOTICE.md](NOTICE.md).
 
 ## Disclaimer
 
-This repository contains provider code, not hosted media. Providers request information and links from third-party services; availability and access conditions can change without notice. Use the software only to access content you are authorized to view and comply with applicable laws and service terms.
+Nuvio Scrapper is an independent community project and is not affiliated with Nuvio or the listed websites. It contains provider code, not hosted media. Third-party availability and access conditions can change without notice. Use it only to access content you are authorized to view, in accordance with applicable laws and service terms.
