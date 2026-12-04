@@ -564,55 +564,85 @@ function hubCloudExtractor(url, referer, depth = 0) {
     }
   });
 }
+function hubCdnMetadata(url, referer) {
+  return __async(this, null, function* () {
+    try {
+      const response = yield providerFetch(url, { method: "HEAD", headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) });
+      const headers = response.headers;
+      const cd = headers.get("content-disposition") || headers.get("Content-Disposition") || "";
+      const match = cd.match(/filename\s*=\s*["']?([^"';]+)["']?/i);
+      const len = Number(headers.get("content-length") || headers.get("Content-Length") || 0);
+      return { fileName: match ? match[1].trim() : void 0, sizeBytes: len || 0 };
+    } catch (e) {
+      return { fileName: void 0, sizeBytes: 0 };
+    }
+  });
+}
 function hubCdnExtractor(url, referer) {
   return __async(this, null, function* () {
     try {
-      const response = yield fetch(url, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) });
+      const response = yield providerFetch(url, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) });
       const data = yield response.text();
       const $ = import_cheerio_without_node_native.default.load(data);
-      let scriptContent = "";
+      let reurlVal = "";
       $("script").each((i, el) => {
         const html = $(el).html();
         if (html && html.includes("reurl")) {
-          scriptContent = html;
+          const match = html.match(/reurl\s*=\s*["']([^"']+)["']/);
+          if (match && match[1]) reurlVal = match[1];
         }
       });
-      if (scriptContent) {
-        const match = scriptContent.match(/reurl\s*=\s*["']([^"']+)["']/);
-        if (match && match[1]) {
-          const reurlVal = match[1];
-          if (reurlVal.includes("?r=")) {
-            const queryPart = reurlVal.split("?r=").pop();
-            try {
-              const decoded = atob(queryPart);
-              const m3u8Link = decoded.substring(decoded.lastIndexOf("link=") + 5);
-              if (m3u8Link && m3u8Link.startsWith("http")) {
-                return [{ source: "HubCdn", quality: providerResolution(m3u8Link), url: m3u8Link }];
-              }
-            } catch (e) {
-            }
-          } else if (reurlVal.includes("link=")) {
-            const m3u8Link = reurlVal.split("link=").pop();
-            if (m3u8Link && m3u8Link.startsWith("http")) {
-              return [{ source: "HubCdn", quality: providerResolution(m3u8Link), url: m3u8Link }];
-            }
-          } else if (reurlVal.startsWith("http")) {
-            return [{ source: "HubCdn", quality: providerResolution(reurlVal), url: reurlVal }];
+      if (!reurlVal) {
+        const encodedMatch = data.match(/reurl\s*=\s*["']([^"']+)["']/);
+        if (encodedMatch && encodedMatch[1]) reurlVal = encodedMatch[1];
+      }
+      if (!reurlVal) {
+        const rMatch = data.match(/[?&]r=([A-Za-z0-9+/=]+)/);
+        if (rMatch && rMatch[1]) {
+          try {
+            reurlVal = atob(rMatch[1]);
+          } catch (e) {
           }
         }
       }
-      const encodedMatch = data.match(/r=([A-Za-z0-9+/=]+)/);
-      if (encodedMatch && encodedMatch[1]) {
-        try {
-          const decoded = atob(encodedMatch[1]);
-          const m3u8Link = decoded.substring(decoded.lastIndexOf("link=") + 5);
-          if (m3u8Link && m3u8Link.startsWith("http")) {
-            return [{ source: "HubCdn", quality: providerResolution(m3u8Link), url: m3u8Link }];
+      let finalUrl = "";
+      if (reurlVal) {
+        let candidate = reurlVal;
+        if (!candidate.startsWith("http")) {
+          try {
+            const decoded = atob(candidate);
+            if (decoded.startsWith("http")) candidate = decoded;
+          } catch (e) {
           }
-        } catch (e) {
+        }
+        if (candidate.includes("?r=")) {
+          try {
+            const decoded = atob(candidate.split("?r=").pop());
+            if (decoded.startsWith("http")) candidate = decoded;
+          } catch (e) {
+          }
+        }
+        if (candidate.includes("link=")) {
+          const linkPart = candidate.split("link=").pop();
+          if (linkPart.startsWith("http")) candidate = linkPart;
+        }
+        if (candidate.startsWith("http")) finalUrl = candidate;
+      }
+      if (!finalUrl) {
+        const encodedMatch = data.match(/r=([A-Za-z0-9+/=]+)/);
+        if (encodedMatch && encodedMatch[1]) {
+          try {
+            const decoded = atob(encodedMatch[1]);
+            const linkPart = decoded.split("link=").pop();
+            if (linkPart.startsWith("http")) finalUrl = linkPart;
+          } catch (e) {
+          }
         }
       }
-      return [];
+      if (!finalUrl) return [];
+      const metadata = yield hubCdnMetadata(finalUrl, url);
+      const quality = providerResolution(finalUrl) || providerResolution(metadata.fileName || "");
+      return [{ source: "HubCdn", quality, url: finalUrl, fileName: metadata.fileName, size: metadata.sizeBytes }];
     } catch (e) {
       return [];
     }
@@ -993,14 +1023,18 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
         const serverName = extractServerName(link.source);
         const dynamicRange = getLinkDynamicRange(link);
         let qualityStr = "Unknown";
-        if (typeof link.quality === "number" && link.quality > 0) {
-          if (link.quality >= 2160)
+        let qualityNum = typeof link.quality === "number" && link.quality > 0 ? link.quality : 0;
+        if (!qualityNum) {
+          qualityNum = providerResolution(link.fileName || "") || providerResolution(link.releaseTitle || "") || 0;
+        }
+        if (qualityNum > 0) {
+          if (qualityNum >= 2160)
             qualityStr = "4K";
-          else if (link.quality >= 1080)
+          else if (qualityNum >= 1080)
             qualityStr = "1080p";
-          else if (link.quality >= 720)
+          else if (qualityNum >= 720)
             qualityStr = "720p";
-          else if (link.quality >= 480)
+          else if (qualityNum >= 480)
             qualityStr = "480p";
         } else if (typeof link.quality === "string") {
           qualityStr = link.quality;

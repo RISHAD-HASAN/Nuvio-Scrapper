@@ -17,6 +17,7 @@
 ### Link handling
 - Resolve supported public intermediate pages, including SaveLinks and MultiCloud routes used by CineDoze.
 - Follow HDHub4u HubDrive pack listings and map each episode-labelled pack file to its single stream, keeping archive-only pack entries out of results.
+- Resolve HubCDN links from base64 or direct `reurl` values, attach the real filename and size from a HEAD request, and fall back to the release label for quality when the resolved URL has no resolution.
 - Add host-specific CineDoze adapters for GoFile, GDFlix, GDxFiles, MultiCloud, FilePress and Pixeldrain, with final media-response validation.
 - Handle supported Pixeldrain and 10Gbps routes with media-response checks and preserved playback headers.
 - Bound extraction requests and avoid buffering known media responses as page text.
