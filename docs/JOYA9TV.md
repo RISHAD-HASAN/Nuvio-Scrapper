@@ -30,4 +30,4 @@ Reopen the title to request fresh links. If a problem persists, follow the [issu
 
 ## Attribution
 
-The Nuvio implementation adapts Joya9TV layouts reviewed in [StreamX Addons](https://github.com/AeonCoreX-Lab/streamx-addons), with additional handling for supported Joya9Links/MultiCloud public download routes. Upstream session and clearance cookies are not included. See [NOTICE.md](../NOTICE.md) and `joya9tv-provenance.json` for source details.
+The Nuvio implementation adapts Joya9TV layouts from [StreamX Addons](https://github.com/AeonCoreX-Lab/streamx-addons), with additional handling for supported Joya9Links/MultiCloud public download routes. Upstream session and clearance cookies are not included. See [NOTICE.md](../NOTICE.md) and `joya9tv-provenance.json` for source details.

@@ -27,6 +27,6 @@ fs.writeFileSync(path.join(root,'providers/joya9tv.js'),
 
 const cinedozeSource=fs.readFileSync(path.join(root,'src/cinedoze.js'),'utf8');
 fs.writeFileSync(path.join(root,'providers/cinedoze.js'),
-  `// Nuvio CineDoze adaptation ${version}. See docs/JOYA9TV.md and NOTICE.md.\n` +
+  `// Nuvio CineDoze adaptation ${version}. See docs/CINEDOZE.md and NOTICE.md.\n` +
   common + '\nvar catalogHosts = (function() {\n' + hostSource + '\n})();\n' + adapterSource + '\n' + cinedozeSource +
   '\nfunction getStreams(id,type,season,episode) { return cinedozeGetStreams(id,type,season,episode); }\nmodule.exports = { getStreams: providerGetStreams };\n');

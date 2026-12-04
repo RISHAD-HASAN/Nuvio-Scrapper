@@ -725,6 +725,94 @@ function search(query) {
     return hits;
   });
 }
+function resolvePackEpisodeLinks(blockUrl, referer, targetEpisode) {
+  return __async(this, null, function* () {
+    const results = [];
+    try {
+      let pageUrl = blockUrl;
+      if (!/hubdrive\./i.test(blockUrl)) {
+        const redirected = yield getRedirectLinks(blockUrl);
+        if (redirected) pageUrl = redirected;
+      }
+      const response = yield fetch(pageUrl, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer || blockUrl }) });
+      if (!response.ok) return results;
+      const html = yield response.text();
+      const $ = import_cheerio_without_node_native2.default.load(html);
+      const pageTitle = $("title").text() || "";
+      const episodeMatch = (text) => {
+        const match = String(text || "").match(/(?:EPISODE\s*[-:]?\s*(\d+)|\bE\s*[-:]?\s*(\d+)\b)/i);
+        return match ? parseInt(match[1] || match[2], 10) : null;
+      };
+      const toAbsolute = (href) => {
+        if (!href) return "";
+        try {
+          return new URL(href, pageUrl).toString();
+        } catch (e) {
+          return "";
+        }
+      };
+      const addLink = (fileUrl, episode, fallbackText) => {
+        const absolute = toAbsolute(fileUrl);
+        if (!/^https?:/i.test(absolute)) return;
+        const episodeNum = episode !== null ? episode : episodeMatch(pageTitle + " " + (fallbackText || ""));
+        if (!episodeNum) return;
+        results.push({ url: absolute, episode: episodeNum });
+      };
+      const fileAnchors = [];
+      $("a[href]").each((_, anchor) => {
+        const href = $(anchor).attr("href");
+        if (!href) return;
+        const absolute = toAbsolute(href);
+        if (!/^https?:/i.test(absolute)) return;
+        if (/hubdrive\./i.test(absolute) && /\/(?:packs|file)\//i.test(absolute)) {
+          fileAnchors.push({ href: absolute, text: $(anchor).text() });
+        }
+      });
+      const isPackPage = /\/packs\//i.test(pageUrl) || fileAnchors.some((anchor) => /\/packs\//i.test(anchor.href));
+      if (isPackPage) {
+        let order = 0;
+        for (const anchor of fileAnchors) {
+          if (targetEpisode && results.some((result) => result.episode === Number(targetEpisode))) break;
+          let episode = episodeMatch(anchor.text);
+          let titleText = anchor.text;
+          if (episode === null) {
+            try {
+              const fileResponse = yield fetch(anchor.href, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: pageUrl }) });
+              if (fileResponse.ok) {
+                const fileHtml = yield fileResponse.text();
+                const file$ = import_cheerio_without_node_native2.default.load(fileHtml);
+                titleText = file$("title").text() || titleText;
+                episode = episodeMatch(titleText);
+              }
+            } catch (e) {
+            }
+          }
+          if (!/(?:\/|[?#&])[^?#]*\.zip(?:$|[?#])/i.test(anchor.href) && !/zip/i.test(titleText)) {
+            order += 1;
+            if (episode === null) episode = order;
+            addLink(anchor.href, episode, titleText);
+          }
+        }
+        return results;
+      }
+      const episode = episodeMatch(pageTitle);
+      if (episode) addLink(pageUrl, episode, pageTitle);
+      const seen = new Set([pageUrl]);
+      $("a[href]").each((_, anchor) => {
+        const href = $(anchor).attr("href");
+        if (!href) return;
+        const absolute = toAbsolute(href);
+        if (!/^https?:/i.test(absolute) || seen.has(absolute)) return;
+        seen.add(absolute);
+        const anchorEpisode = episodeMatch($(anchor).text());
+        if (anchorEpisode) addLink(absolute, anchorEpisode, $(anchor).text());
+      });
+      return results;
+    } catch (e) {
+      return results;
+    }
+  });
+}
 function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
   return __async(this, null, function* () {
     const domain = yield getCurrentDomain();
@@ -776,6 +864,7 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
     } else {
       const episodeLinksMap = /* @__PURE__ */ new Map();
       const directLinkBlocks = [];
+      const packLinkBlocks = [];
       $("h3, h4").each((i, element) => {
         const $el = $(element);
         const text = $el.text();
@@ -783,7 +872,10 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
         const links = anchors.map((i2, a) => $(a).attr("href")).get();
         const isDirectLinkBlock = anchors.get().some((a) => $(a).text().match(/1080|720|4K|2160/i));
         if (isDirectLinkBlock) {
-          directLinkBlocks.push(...links);
+          links.forEach((link) => {
+            if (link && /\/packs\//i.test(link)) packLinkBlocks.push(link);
+            else directLinkBlocks.push(link);
+          });
           return;
         }
         const episodeMatch = text.match(/(?:EPiSODE\s*[-:]?\s*(\d+)|\bE(\d+)\b)/i);
@@ -805,25 +897,31 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
           }
         }
       });
+      if (packLinkBlocks.length > 0) {
+        yield Promise.all(packLinkBlocks.map((blockUrl) => __async(this, null, function* () {
+          try {
+            const packLinks = yield resolvePackEpisodeLinks(blockUrl, mediaUrl, targetEpisode);
+            packLinks.forEach((link) => {
+              if (targetEpisode && link.episode !== Number(targetEpisode))
+                return;
+              if (!episodeLinksMap.has(link.episode))
+                episodeLinksMap.set(link.episode, []);
+              episodeLinksMap.get(link.episode).push(link.url);
+            });
+          } catch (e) {
+          }
+        })));
+      }
       if (directLinkBlocks.length > 0 && !episodeLinksMap.has(Number(targetEpisode))) {
         yield Promise.all(directLinkBlocks.map((blockUrl) => __async(this, null, function* () {
           try {
-            const resolvedUrl = yield getRedirectLinks(blockUrl);
-            if (!resolvedUrl)
-              return;
-            const blockRes = yield fetch(resolvedUrl, { headers: HEADERS });
-            const blockData = yield blockRes.text();
-            const $$ = import_cheerio_without_node_native2.default.load(blockData);
-            $$("h5 a, h4 a, h3 a").each((i, el) => {
-              const linkText = $$(el).text();
-              const linkHref = $$(el).attr("href");
-              const epMatch = linkText.match(/Episode\s*[-:]?\s*(\d+)/i);
-              if (epMatch && linkHref) {
-                const epNum = parseInt(epMatch[1]);
-                if (!episodeLinksMap.has(epNum))
-                  episodeLinksMap.set(epNum, []);
-                episodeLinksMap.get(epNum).push(linkHref);
-              }
+            const blockLinks = yield resolvePackEpisodeLinks(blockUrl, mediaUrl, targetEpisode);
+            blockLinks.forEach((link) => {
+              if (targetEpisode && link.episode !== Number(targetEpisode))
+                return;
+              if (!episodeLinksMap.has(link.episode))
+                episodeLinksMap.set(link.episode, []);
+              episodeLinksMap.get(link.episode).push(link.url);
             });
           } catch (e) {
           }

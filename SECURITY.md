@@ -1,28 +1,26 @@
-# Security notes
+# Security
 
-## The development parser is old
+## Dependencies
 
-The tests use `cheerio-without-node-native` to match the original providers’ parser. With optional dependencies omitted, the last npm audit reported **three high-severity findings** in its selector dependency chain. That includes a regular-expression denial-of-service advisory in `nth-check`.
-
-These are development dependencies, not code bundled into the provider files. Nuvio supplies the runtime parser, and this project doesn’t control or certify its version. Keep local test inputs trusted and don’t expose the development tools as a public parsing service.
-
-Optional dependencies are disabled in `.npmrc` to avoid installing the old jsdom/request tree. This reduces unnecessary dependencies; it doesn’t fix the remaining selector advisories. `crypto-js`, retained for the existing HDHub4u extractor, is also no longer actively maintained.
-
-To check the current dependency state:
+Local development uses a legacy parser to match the provider runtime. Its dependency tree may contain known vulnerabilities. Keep parsing inputs trusted, do not expose development tools as a public service, and review dependencies before use:
 
 ```sh
 npm ci --omit=optional --ignore-scripts
 npm audit --omit=optional
 ```
 
-Don’t force incompatible dependency upgrades just to make the report green. Any parser replacement needs compatibility tests against Nuvio’s runtime.
+Optional dependencies are disabled in `.npmrc`. This reduces unnecessary packages but does not resolve all dependency risks. The inherited extractor also uses `crypto-js`, which is no longer actively maintained. Changes to these dependencies require runtime compatibility checks.
 
-## Keys and third-party services
+Development dependencies are not bundled with the standalone providers. Nuvio supplies its own runtime modules; this repository does not control their versions.
 
-The provider files retain an upstream public TMDB key. Use your own appropriately scoped key if you distribute a separate build. Anything placed in a public provider file can be read by anyone; it is not a place for private credentials.
+## Credentials and privacy
 
-Requests go directly to third-party sites and hosts. This package doesn’t add a backend or disable TLS certificate checks. Request deadlines and URL checks reduce some failure cases, but they don’t establish that a host or its content is safe.
+Provider files are public. Never add private API keys, passwords, account cookies, session tokens or signed playback URLs. The inherited providers contain a public TMDB API key; it must not be treated as a secret or a private credential store.
 
-## Reporting a problem
+Requests go directly to third-party websites and media hosts. This repository does not host media or operate a streaming backend. URL validation and request limits do not establish that a remote service or file is safe.
 
-Once you’ve hosted your own copy, use that repository’s issue tracker for ordinary bugs. Don’t post private keys, account cookies or signed playback URLs in public issues. Set up a private reporting route before asking people to send sensitive security reports.
+## Reporting issues
+
+Report ordinary bugs through the [issue tracker](https://github.com/RISHAD-HASAN/Nuvio-Scrapper/issues). Remove credentials and signed media URLs from screenshots and logs before sharing them.
+
+Do not post sensitive security details publicly. Use GitHub private vulnerability reporting if the repository has it enabled; otherwise request a private contact method without disclosing the sensitive information.

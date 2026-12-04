@@ -1,53 +1,24 @@
 # Changelog
 
 ## 1.0.0
-- Set the final release version to 1.0.0; earlier 2.x entries below are development history.
-- Match requested episodes to explicit CineDoze episode ranges, with individual episodes preferred.
-- Label combined videos with their complete span and a starts-at-beginning notice; sizes describe the entire file.
-- Keep CineDoze limited to 1080p and higher, and skip ambiguous unlabelled packs and archives.
 
-## 2.2.6
-- Limit CineDoze to 1080p and higher releases.
-- Skip lower and unknown-quality rows before resolving download links, and reject resolved lower-quality filenames.
-- Leave quality selection for the other providers unchanged.
+### Providers
+- Include 4KHDHub, HDHub4u, Joya9TV and CineDoze in one installable repository.
+- Offer CineDoze releases at 1080p and above; skip lower and unknown-quality rows before resolving their links.
+- Match CineDoze episodes to explicit single-episode releases and combined-episode ranges, with standalone episodes preferred.
+- Clearly label combined videos with their complete episode span and a starts-at-beginning notice.
 
-## 2.2.5
-- Add CineDoze with title/year matching and release-specific quality, language and size labels.
-- Resolve supported public SaveLinks and MultiCloud routes without returning wrapper pages as streams.
-- Select explicitly numbered TV release rows and skip ambiguous episode packs.
+### Stream information
+- Show known file sizes near the provider name for easier comparison.
+- Preserve release-specific source, codec and explicit colour-range tags.
+- Retain source abbreviations without expanding them into guessed service names.
+- Omit unknown metadata and avoid treating season-container totals as individual episode sizes.
 
-## 2.2.4
-- Display known individual-file size next to the provider name for easier release comparisons.
-- Preserve file-size metadata from supported media responses and local release information.
-- Omit unknown sizes and avoid using Joya9TV season-container sizes for individual episodes.
-- Keep resolution-first ordering and existing release tags unchanged.
+### Link handling
+- Resolve supported public intermediate pages, including SaveLinks and MultiCloud routes used by CineDoze.
+- Follow HDHub4u HubDrive pack listings and map each episode-labelled pack file to its single stream, keeping archive-only pack entries out of results.
+- Add host-specific CineDoze adapters for GoFile, GDFlix, GDxFiles, MultiCloud, FilePress and Pixeldrain, with final media-response validation.
+- Handle supported Pixeldrain and 10Gbps routes with media-response checks and preserved playback headers.
+- Bound extraction requests and avoid buffering known media responses as page text.
 
-## 2.2.3
-- Resolve supported 10Gbps intermediate pages before returning playback links.
-- Normalize Pixeldrain file URLs while preserving query parameters and rejecting failed responses.
-- Verify media response headers for supported HubCloud output routes instead of trusting button labels.
-- Forward resolved request headers to the player for 4KHDHub streams.
-- Prevent known media and binary responses from being buffered as text during extraction.
-- Refresh HDHub4u fallback-domain and manifest metadata.
-
-## 2.2.2
-- Prioritize higher-resolution Joya9TV releases.
-- Resolve up to two Joya9TV releases concurrently with independent request allowances.
-- Reduce redundant requests to known intermediate pages.
-
-## 2.2.1
-- Streamline the repository to 4KHDHub, HDHub4u and Joya9TV.
-- Add a maintenance command for removing retired files from existing checkouts.
-
-## 2.2.0
-- Add the Joya9TV provider and supported public download routes.
-- Preserve release-specific source, codec and range labels.
-
-## 2.0.4
-- Preserve raw source abbreviations without expanding service names.
-
-## 2.0.3
-- Add source-type and explicit REMUX labels.
-
-## 2.0.2
-- Improve compatibility with lightweight Nuvio runtimes and episode boundaries.
+Availability depends on third-party sources and hosts. Successful extraction does not guarantee playback on every Nuvio client.

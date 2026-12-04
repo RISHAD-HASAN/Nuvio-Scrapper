@@ -42,7 +42,7 @@ for (const [heading,source,range] of [
   ['Obsession (2160p BluRay DV HDR H265)','BluRay','Dolby Vision / HDR'],
   ['Obsession (MA 2160p WEB-DL SDR H265)','MA WEB-DL','SDR'],
   ['Obsession (GB 2160p WEB-DL SDR HEVC)','GB WEB-DL','SDR']
-]) test(`screenshot movie heading in restricted parser: ${heading}`,() => {
+]) test(`release heading in restricted parser: ${heading}`,() => {
   const $=parser.load(`<div class="download-item"><div class="download-header">${heading}</div><div class="file-title">Obsession</div></div>`);
   const m=c.extractReleaseMeta($,$('.download-item').get(0),{});
   const stream=c.streamFromLink({source:'HubCloud 10Gbps',meta:{title:'HubCloud'}},m);

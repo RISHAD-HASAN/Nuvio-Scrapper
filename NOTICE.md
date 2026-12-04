@@ -8,17 +8,21 @@ Upstream authorship and relevant source comments are retained. This project adds
 
 ## Joya9TV
 
-A readable Nuvio adaptation of Joya9TV layouts reviewed in [AeonCoreX-Lab/streamx-addons](https://github.com/AeonCoreX-Lab/streamx-addons), files `dist/Joya9tv/{posts,meta,episodes,stream}.js`, with additional handling for current supported public download routes. It is not a verbatim StreamX bundle. Upstream saved session and clearance cookies are excluded.
+A readable Nuvio adaptation of Joya9TV layouts from [AeonCoreX-Lab/streamx-addons](https://github.com/AeonCoreX-Lab/streamx-addons), files `dist/Joya9tv/{posts,meta,episodes,stream}.js`, with additional handling for current supported public download routes. It is not a verbatim StreamX bundle. Upstream saved session and clearance cookies are excluded.
 
-The reviewed commit and file hashes are recorded in `docs/joya9tv-provenance.json`.
+The source commit and file hashes are recorded in `docs/joya9tv-provenance.json`.
 
 ## CineDoze
 
 New catalog adapter informed by the public CineDoze search and download-table layouts. Reuses this project's Joya9TV-derived DooPlay/MultiCloud resolver and inherited HDHub4u host code; the attributions and licensing caveats above also apply. No site credentials, saved clearance cookies or browser sessions are included.
 
+## CineDoze host adapters
+
+The CineDoze GoFile, GDFlix, GDxFiles, MultiCloud, FilePress and Pixeldrain host flows adapt public extractor techniques from [ToonTamilIndia/CNCVerse-Cloud-Stream-Extension](https://github.com/ToonTamilIndia/CNCVerse-Cloud-Stream-Extension) (`CineDozeProvider`, GPL-3.0) and the CineDoze HTTP-stream extractor and seekability checks from [sooti/sootio-stremio-addon](https://github.com/sooti/sootio-stremio-addon) (Apache-2.0). The code was rewritten for Nuvio's single-file local runtime, request budgeting and media-response validation; it is not a verbatim bundle of either project.
+
 ## Redistribution
 
-The original All-in-One repository did not declare a license when reviewed. Public availability is not a grant of unrestricted reuse. This notice provides attribution; it does not grant additional rights or resolve upstream licensing. Verify the applicable terms or obtain permission before redistributing a derivative. No blanket license is asserted for inherited code.
+The original All-in-One repository has no declared license in the referenced source snapshot. Public availability is not a grant of unrestricted reuse. This notice provides attribution; it does not grant additional rights or resolve upstream licensing. Verify the applicable terms or obtain permission before redistributing a derivative. No blanket license is asserted for inherited code.
 
 ## Dependencies and services
 

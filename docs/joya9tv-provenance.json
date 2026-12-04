@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/AeonCoreX-Lab/streamx-addons",
   "reviewed_commit": "9635622cb16c8797a13923a50b1ef0e8b76e6a61",
-  "notes": "Readable Nuvio adaptation; no upstream clearance/session cookies included. No playback verified.",
+  "notes": "Source attribution for the Nuvio adaptation. Upstream session and clearance cookies are excluded.",
   "reviewed_files": {
     "dist/Joya9tv/posts.js": "624b9d6a6714a978e3d3d0592317afe724a3cef6fe751c8127d60b430a5cfa65",
     "dist/Joya9tv/meta.js": "830780acd1c0af2b0a9694a5d9c9a3b10fbe24ad8287482b70a4ccd026842da5",

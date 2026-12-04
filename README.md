@@ -28,7 +28,7 @@ If the same provider is installed from another repository, enable only one copy 
 | Provider | Content | Quality selection |
 |---|---|---|
 | **4KHDHub** | Movies and TV | Available releases, including 4K where offered |
-| **HDHub4u** | Movies and TV | Available releases with source, codec and range details |
+| **HDHub4u** | Movies and TV | Available releases with source, codec and range details, including labelled episode files from 4K packs |
 | **Joya9TV** | Movies and TV | Bengali and other available titles; higher resolutions processed first |
 | **CineDoze** | Movies and TV | **1080p and above only**, including explicitly numbered combined episodes |
 
@@ -96,7 +96,7 @@ See the [development guide](docs/DEVELOPMENT.md) for setup and build instruction
 
 ## Credits
 
-This project builds on provider code from [NuvioPlugin / All-in-One-Nuvio](https://github.com/NuvioPlugin/All-in-One-Nuvio), Joya9TV layouts from [StreamX Addons](https://github.com/AeonCoreX-Lab/streamx-addons), and domain references from [Phisher’s registry](https://github.com/phisher98/TVVVV).
+This project builds on provider code from [NuvioPlugin / All-in-One-Nuvio](https://github.com/NuvioPlugin/All-in-One-Nuvio), Joya9TV layouts from [StreamX Addons](https://github.com/AeonCoreX-Lab/streamx-addons), CineDoze host-extractor techniques from [CNCVerse-Cloud-Stream-Extension](https://github.com/ToonTamilIndia/CNCVerse-Cloud-Stream-Extension) and [Sootio](https://github.com/sooti/sootio-stremio-addon), and domain references from [Phisher’s registry](https://github.com/phisher98/TVVVV).
 
 Source attribution and licensing limitations are documented in [NOTICE.md](NOTICE.md).
 

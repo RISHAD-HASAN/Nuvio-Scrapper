@@ -11,7 +11,7 @@ npm run check
 ## Project layout
 
 - `manifest.json` — repository metadata and provider registration.
-- `src/4khdhub.js`, `src/hdhub4u.js`, `src/joya9tv.js` — provider source.
+- `src/4khdhub.js`, `src/hdhub4u.js`, `src/joya9tv.js`, `src/cinedoze.js` — provider source.
 - `src/common.js`, `src/url.js`, `src/catalog-helpers.js` — shared runtime helpers.
 - `providers/` — generated files downloaded by Nuvio.
 - `tools/` — build and maintenance commands.

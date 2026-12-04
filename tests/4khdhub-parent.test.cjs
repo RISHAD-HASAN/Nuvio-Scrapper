@@ -13,7 +13,7 @@ for (const [heading, range, codec] of [
   ['East of Eden S01 (NF 1080p H.264)', null, 'H.264'],
   ['East of Eden S01 (NF 1080p DV HDR H.265)', 'Dolby Vision / HDR', 'H.265'],
   ['East of Eden S01 (NF 1080p AV1)', null, 'AV1']
-]) test(`inherit exact screenshot heading: ${heading}`, () => {
+]) test(`inherit exact parent release heading: ${heading}`, () => {
   const $ = cheerio.load(`<main><div>DV HDR SDR</div><div class="episode-item"><div class="episode-header"><h3 class="episode-title">${heading}</h3></div><div class="episode-content"><div class="episode-download-item"><div class="episode-file-title">Episode-02</div></div></div></div></main>`);
   const meta = c.extractReleaseMeta($, $('.episode-download-item')[0]);
   assert.equal(meta.dynamicRange, range);

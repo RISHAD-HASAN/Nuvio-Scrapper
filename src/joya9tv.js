@@ -177,7 +177,7 @@ function joyaGetStreams(id,type,season,episode) {
         while(nextRow<selected.length) {const row=selected[nextRow++];yield resolveRow(row);}
       });
       yield Promise.all([worker(),worker()]);
-      joyaLog('complete',streams.length+' stream entries; playback not verified');return streams;
+      joyaLog('complete',streams.length+' stream entries');return streams;
     } catch(error){joyaLog(stage,error.message);return [];}
   });
 }
