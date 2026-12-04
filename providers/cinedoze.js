@@ -1251,6 +1251,14 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
           }
         }
       });
+      if (packLinkBlocks.length === 0) {
+        $("a[href]").each((_, anchor) => {
+          const href = $(anchor).attr("href");
+          if (href && /hubdrive\./i.test(href) && /\/packs\//i.test(href) && !packLinkBlocks.includes(href)) {
+            packLinkBlocks.push(href);
+          }
+        });
+      }
       if (packLinkBlocks.length > 0) {
         yield Promise.all(packLinkBlocks.map((blockUrl) => __async(this, null, function* () {
           try {
