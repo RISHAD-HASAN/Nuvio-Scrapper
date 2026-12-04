@@ -411,11 +411,7 @@ function cinedozeResolve(url, meta, state, depth, seen, type, season, episode, e
     if(type==='tv' && !episodeSelected) {
       const links=cinedozeEpisodeLinks(html,url,season,episode);
       cinedozeLog('episode','S'+season+'E'+episode+': '+links.length+' candidates');
-      const result=[];
-      for(const item of links.slice(0,8)) {
-        try {result.push(...(yield cinedozeResolve(item.url,meta+' '+item.title,state,depth+1,seen,type,season,episode,true)));}
-        catch(error){cinedozeLog('episode-host',error.message);}
-      }
+      const result=(yield Promise.all(links.slice(0,8).map((item)=>cinedozeResolve(item.url,meta+' '+item.title,state,depth+1,seen,type,season,episode,true).then((r)=>r).catch((error)=>{cinedozeLog('episode-host',error.message);return [];})))).reduce((all,part)=>all.concat(part),[]);
       return result;
     }
     const candidates=[],unique=new Set();
@@ -455,15 +451,10 @@ function cinedozeResolve(url, meta, state, depth, seen, type, season, episode, e
         }
       } catch(error){cinedozeLog('filepress',error.message);}
     }
-    const result=[];
     // Prefer the current public MultiCloud path before slower mirror fallbacks.
     const priority=link=>/multidownload\.[^/]+\/d\//i.test(link)?3:/multicloudlinks\.[^/]+\/view\//i.test(link)?2:0;
     candidates.sort((a,b)=>priority(b)-priority(a));
-    for(const next of candidates.slice(0,8)) {
-      try{result.push(...(yield cinedozeResolve(next,meta,state,depth+1,seen,type,season,episode,true)));}
-      catch(error){cinedozeLog('host-resolve',error.message);}
-      if(state.requests>=(state.limit || 36))break;
-    }
+    const result=(yield Promise.all(candidates.slice(0,8).map((next)=>cinedozeResolve(next,meta,state,depth+1,seen,type,season,episode,true).then((r)=>r).catch((error)=>{cinedozeLog('host-resolve',error.message);return [];})))).reduce((all,part)=>all.concat(part),[]);
     if(!result.length)cinedozeLog('host-resolve','No supported media found on '+host);
     return result;
   });
@@ -487,7 +478,7 @@ function cinedozeGetStreams(id,type,season,episode) {
       const streams=[],seen=new Set();stage='resolve';
       const selected=rows.slice().sort((a,b)=>Number(!!(a.episodeSpan && a.episodeSpan.last>a.episodeSpan.first))-Number(!!(b.episodeSpan && b.episodeSpan.last>b.episodeSpan.first)) || providerResolution(b.title)-providerResolution(a.title)).slice(0,12);
       function resolveRow(row) { return catalogAsync(function* () {
-        const releaseBudget={requests:0,limit:40,total:budget};
+        const releaseBudget={requests:0,limit:80,total:budget};
         cinedozeLog('release','Starting '+(providerResolution(row.title) || 'unknown')+'p');
         let links=[];
         try{links=yield cinedozeResolve(row.url,row.title,releaseBudget,0,new Set(),type,season,episode,true);}

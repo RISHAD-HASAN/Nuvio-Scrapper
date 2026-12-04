@@ -133,7 +133,7 @@ test('Joya schedules higher resolutions first and gives each its own request bud
  const order=[],states=[];
  c.joyaResolve=(url,meta,state)=>{order.push(Number(url.split('/').pop()));states.push(state);return Promise.resolve([{url:'https://cdn.example/movie.'+order.at(-1)+'p.mkv',fileName:meta}]);};
  const r=await c.module.exports.getStreams(123,'movie');
- assert.deepEqual(order,[1080,720,480]);assert.equal(r.length,3);assert.notEqual(states[0],states[1]);assert.equal(states[0].limit,12);
+ assert.deepEqual(order,[1080,720,480]);assert.equal(r.length,3);assert.notEqual(states[0],states[1]);assert.equal(states[0].limit,32);
 });
 test('Joya release budget exhaustion does not consume another release allowance',()=>{
  const c=load(),total={requests:0},first={requests:12,limit:12,total},second={requests:0,limit:12,total};

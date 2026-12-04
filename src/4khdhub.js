@@ -457,8 +457,7 @@ function extractHblinks(hblinksUrl, baseMeta, depth = 0) {
         return [];
       const $ = cheerio2.load(html);
       const links = [...new Set($("h3 a, h5 a, div.entry-content p a, div.entry-content a").map((_, el) => $(el).attr("href")).get().filter(Boolean))];
-      const results = [];
-      for (const rawLink of links) {
+      const resolveOne = (rawLink) => __async(this, null, function* () {
         try {
           const absoluteLink = new URL(rawLink, hblinksUrl).toString();
           const resolvedLink = yield resolveRedirectUrl(absoluteLink);
@@ -466,10 +465,10 @@ function extractHblinks(hblinksUrl, baseMeta, depth = 0) {
           const hostname = new URL(link).hostname.toLowerCase();
           if (hostname.includes("hblinks") || hostname.includes("hubstream.dad")) {
             const nestedResults = yield extractHblinks(link, baseMeta, depth + 1);
-            results.push(...nestedResults);
+            return nestedResults;
           } else if (hostname.includes("hubcloud")) {
             const cloudResults = yield extractHubCloud(link, baseMeta);
-            results.push(...cloudResults);
+            return cloudResults;
           } else if (hostname.includes("hubdrive")) {
             const driveHtml = yield fetchText(link, { headers: { Referer: hblinksUrl } });
             if (driveHtml) {
@@ -482,15 +481,17 @@ function extractHblinks(hblinksUrl, baseMeta, depth = 0) {
               if (cloudLink) {
                 const absoluteCloudLink = new URL(cloudLink, link).toString();
                 const cloudResults = yield extractHubCloud(absoluteCloudLink, baseMeta);
-                results.push(...cloudResults);
+                return cloudResults;
               }
             }
           } else if (/\.(m3u8|mpd|mp4|mkv)(?:$|\?)/i.test(link)) {
-            results.push({ source: "Hblinks Direct", url: link, meta: baseMeta });
+            return [{ source: "Hblinks Direct", url: link, meta: baseMeta }];
           }
         } catch (e) {
         }
-      }
+        return [];
+      });
+      const results = (yield Promise.all(links.map(resolveOne))).reduce((all, part) => all.concat(part), []);
       return results;
     } catch (e) {
       return [];

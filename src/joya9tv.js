@@ -84,11 +84,7 @@ function joyaResolve(url, meta, state, depth, seen, type, season, episode, episo
     if(type==='tv' && !episodeSelected) {
       const links=joyaEpisodeLinks(html,url,season,episode);
       joyaLog('episode','S'+season+'E'+episode+': '+links.length+' candidates');
-      const result=[];
-      for(const item of links.slice(0,8)) {
-        try {result.push(...(yield joyaResolve(item.url,meta+' '+item.title,state,depth+1,seen,type,season,episode,true)));}
-        catch(error){joyaLog('episode-host',error.message);}
-      }
+      const result=(yield Promise.all(links.slice(0,8).map((item)=>joyaResolve(item.url,meta+' '+item.title,state,depth+1,seen,type,season,episode,true).then((r)=>r).catch((error)=>{joyaLog('episode-host',error.message);return [];})))).reduce((all,part)=>all.concat(part),[]);
       return result;
     }
     const candidates=[],unique=new Set();
@@ -126,15 +122,12 @@ function joyaResolve(url, meta, state, depth, seen, type, season, episode, episo
         }
       } catch(error){joyaLog('filepress',error.message);}
     }
-    const result=[];
     // Prefer the current public MultiCloud path before slower mirror fallbacks.
     const priority=link=>/multidownload\.[^/]+\/d\//i.test(link)?3:/multicloudlinks\.[^/]+\/view\//i.test(link)?2:0;
     candidates.sort((a,b)=>priority(b)-priority(a));
-    for(const next of candidates.slice(0,8)) {
-      try{result.push(...(yield joyaResolve(next,meta,state,depth+1,seen,type,season,episode,true)));}
-      catch(error){joyaLog('host-resolve',error.message);}
-      if(result.length)break; // One confirmed extraction route per release; avoid slow mirror fan-out.
-    }
+    // Resolve candidates concurrently; keep the first confirmed route (one extraction route per release).
+    const groups=(yield Promise.all(candidates.slice(0,8).map((next)=>joyaResolve(next,meta,state,depth+1,seen,type,season,episode,true).then((r)=>r).catch((error)=>{joyaLog('host-resolve',error.message);return [];}))));
+    const result=(groups.find((group)=>group && group.length) || []);
     if(!result.length)joyaLog('host-resolve','No supported media found on '+host);
     return result;
   });
@@ -157,7 +150,7 @@ function joyaGetStreams(id,type,season,episode) {
       const streams=[],seen=new Set();stage='resolve';
       const selected=rows.slice().sort((a,b)=>providerResolution(b.title)-providerResolution(a.title)).slice(0,12);
       function resolveRow(row) { return catalogAsync(function* () {
-        const releaseBudget={requests:0,limit:12,total:budget};
+        const releaseBudget={requests:0,limit:32,total:budget};
         joyaLog('release','Starting '+(providerResolution(row.title) || 'unknown')+'p');
         let links=[];
         try{links=yield joyaResolve(row.url,row.title,releaseBudget,0,new Set(),type,season,episode,false);}

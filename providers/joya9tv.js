@@ -867,6 +867,7 @@ function hubCloudExtractor(url, referer, depth = 0) {
         return parseFloat(sizeMatch[1]) * (multipliers[sizeMatch[2].toUpperCase()] || 0);
       })();
       const links = [];
+      const asyncTasks = [];
       const elements = $("a.btn").get();
       for (const element of elements) {
         const link = $(element).attr("href");
@@ -888,29 +889,26 @@ function hubCloudExtractor(url, referer, depth = 0) {
             label = "HubCloud - Mega";
           links.push({ source: `${label} ${labelExtras}`, quality, url: link, size: sizeInBytes, fileName });
         } else if (text.includes("buzzserver")) {
-          try {
-            const buzzResp = yield providerFetch(`${link}/download`, { method: "GET", headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: link }), redirect: "manual" });
+          asyncTasks.push(providerFetch(`${link}/download`, { method: "GET", headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: link }), redirect: "manual" }).then((buzzResp) => {
             let dlink = buzzResp.headers.get("hx-redirect") || buzzResp.headers.get("HX-Redirect");
             if (!dlink && buzzResp.url && buzzResp.url !== `${link}/download`) {
               dlink = buzzResp.url;
             }
-            if (dlink) {
-              links.push({ source: `HubCloud - BuzzServer ${labelExtras}`, quality, url: dlink, size: sizeInBytes, fileName });
-            }
-          } catch (e) {
-          }
+            return dlink ? [{ source: `HubCloud - BuzzServer ${labelExtras}`, quality, url: dlink, size: sizeInBytes, fileName }] : [];
+          }).catch(() => []));
         } else if (text.includes("10gbps") || link && link.includes("hubcloud.cx")) {
-          const media=yield providerResolveVideo(link,finalUrl);
-          links.push(...media.map(file=>({source:`HubCloud - 10Gbps ${labelExtras}`,quality,url:file.url,headers:file.headers,size:file.sizeBytes || sizeInBytes,fileName:file.fileName || fileName})));
+          asyncTasks.push(providerResolveVideo(link, finalUrl).then((media) => media.map((file) => ({ source: `HubCloud - 10Gbps ${labelExtras}`, quality, url: file.url, headers: file.headers, size: file.sizeBytes || sizeInBytes, fileName: file.fileName || fileName }))).catch(() => []));
         } else if (text.includes("zipdisk") || link && link.includes("workers.dev")) {
           links.push({ source: `ZipDisk Server ${labelExtras}`, quality, url: link, size: sizeInBytes, fileName });
         } else if (link && link.includes("pixeldra")) {
-          const results = yield pixelDrainExtractor(link);
-          links.push(...results.map((l) => __spreadProps(__spreadValues({}, l), { source: `${l.source} ${labelExtras}`, size: l.size || sizeInBytes, fileName: l.fileName || fileName })));
+          asyncTasks.push(pixelDrainExtractor(link).then((results) => results.map((l) => __spreadProps(__spreadValues({}, l), { source: `${l.source} ${labelExtras}`, size: l.size || sizeInBytes, fileName: l.fileName || fileName }))).catch(() => []));
         } else if (link && !link.includes("magnet:") && link.startsWith("http")) {
-          const extracted = yield loadExtractor(link, finalUrl, depth + 1);
-          links.push(...extracted.map((l) => __spreadProps(__spreadValues({}, l), { quality: l.quality || quality, fileName: l.fileName && l.fileName !== "Unknown" ? l.fileName : fileName })));
+          asyncTasks.push(loadExtractor(link, finalUrl, depth + 1).then((extracted) => extracted.map((l) => __spreadProps(__spreadValues({}, l), { quality: l.quality || quality, fileName: l.fileName && l.fileName !== "Unknown" ? l.fileName : fileName }))).catch(() => []));
         }
+      }
+      const asyncResults = yield Promise.all(asyncTasks);
+      for (const group of asyncResults) {
+        links.push(...group);
       }
       return links;
     } catch (e) {
@@ -1111,7 +1109,7 @@ function search(query) {
 }
 function resolvePackEpisodeLinks(blockUrl, referer, targetEpisode) {
   return __async(this, null, function* () {
-    const results = [];
+    const streams = [];
     try {
       let pageUrl = blockUrl;
       if (!/hubdrive\./i.test(blockUrl)) {
@@ -1119,7 +1117,7 @@ function resolvePackEpisodeLinks(blockUrl, referer, targetEpisode) {
         if (redirected) pageUrl = redirected;
       }
       const response = yield providerFetch(pageUrl, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer || blockUrl }) });
-      if (!response.ok) return results;
+      if (!response.ok) return streams;
       const html = yield response.text();
       const $ = import_cheerio_without_node_native2.default.load(html);
       const pageTitle = $("title").text() || "";
@@ -1135,13 +1133,6 @@ function resolvePackEpisodeLinks(blockUrl, referer, targetEpisode) {
           return "";
         }
       };
-      const addLink = (fileUrl, episode, fallbackText) => {
-        const absolute = toAbsolute(fileUrl);
-        if (!/^https?:/i.test(absolute)) return;
-        const episodeNum = episode !== null ? episode : episodeMatch(pageTitle + " " + (fallbackText || ""));
-        if (!episodeNum) return;
-        results.push({ url: absolute, episode: episodeNum });
-      };
       const fileAnchors = [];
       $("a[href]").each((_, anchor) => {
         const href = $(anchor).attr("href");
@@ -1153,47 +1144,51 @@ function resolvePackEpisodeLinks(blockUrl, referer, targetEpisode) {
         }
       });
       const isPackPage = /\/packs\//i.test(pageUrl) || fileAnchors.some((anchor) => /\/packs\//i.test(anchor.href));
-      if (isPackPage) {
-        let order = 0;
-        for (const anchor of fileAnchors) {
-          if (targetEpisode && results.some((result) => result.episode === Number(targetEpisode))) break;
-          let episode = episodeMatch(anchor.text);
-          let titleText = anchor.text;
-          if (episode === null) {
-            try {
-              const fileResponse = yield providerFetch(anchor.href, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: pageUrl }) });
-              if (fileResponse.ok) {
-                const fileHtml = yield fileResponse.text();
-                const file$ = import_cheerio_without_node_native2.default.load(fileHtml);
-                titleText = file$("title").text() || titleText;
-                episode = episodeMatch(titleText);
-              }
-            } catch (e) {
-            }
-          }
-          if (!/(?:\/|[?#&])[^?#]*\.zip(?:$|[?#])/i.test(anchor.href) && !/zip/i.test(titleText)) {
-            order += 1;
-            if (episode === null) episode = order;
-            addLink(anchor.href, episode, titleText);
-          }
+      if (!isPackPage) {
+        const episode = episodeMatch(pageTitle);
+        if (episode) {
+          const extracted = yield loadExtractor(pageUrl, referer, 0);
+          for (const ext of extracted) streams.push(Object.assign({}, ext, { episode }));
         }
-        return results;
+        return streams;
       }
-      const episode = episodeMatch(pageTitle);
-      if (episode) addLink(pageUrl, episode, pageTitle);
-      const seen = new Set([pageUrl]);
-      $("a[href]").each((_, anchor) => {
-        const href = $(anchor).attr("href");
-        if (!href) return;
-        const absolute = toAbsolute(href);
-        if (!/^https?:/i.test(absolute) || seen.has(absolute)) return;
-        seen.add(absolute);
-        const anchorEpisode = episodeMatch($(anchor).text());
-        if (anchorEpisode) addLink(absolute, anchorEpisode, $(anchor).text());
-      });
-      return results;
+      const fileResults = yield Promise.all(fileAnchors.map((anchor) => __async(this, null, function* () {
+        try {
+          const fileResponse = yield providerFetch(anchor.href, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: pageUrl }) });
+          if (!fileResponse.ok) return null;
+          const fileHtml = yield fileResponse.text();
+          return { anchor, title: import_cheerio_without_node_native2.default.load(fileHtml)("title").text() || anchor.text, html: fileHtml };
+        } catch (e) {
+          return null;
+        }
+      })));
+      let order = 0;
+      const tasks = [];
+      for (const item of fileResults) {
+        if (!item) continue;
+        const title = item.title;
+        if (/zip/i.test(title) || /\.zip(?:$|[?#])/i.test(item.anchor.href)) continue;
+        order += 1;
+        const episode = episodeMatch(title) || order;
+        if (targetEpisode && Number(episode) !== Number(targetEpisode)) continue;
+        const file$ = import_cheerio_without_node_native2.default.load(item.html);
+        const buttonHref = file$(".btn.btn-primary.btn-user.btn-success1.m-1").attr("href");
+        tasks.push({ episode, buttonHref, fileUrl: item.anchor.href, referer });
+      }
+      const resolved = yield Promise.all(tasks.map((task) => __async(this, null, function* () {
+        try {
+          const extracted = task.buttonHref ? yield loadExtractor(providerHttpUrl(task.buttonHref, task.fileUrl), task.fileUrl, 1) : yield loadExtractor(task.fileUrl, task.referer, 0);
+          return extracted.map((ext) => Object.assign({}, ext, { episode: task.episode }));
+        } catch (e) {
+          return [];
+        }
+      })));
+      for (const group of resolved) {
+        for (const ext of group) streams.push(ext);
+      }
+      return streams;
     } catch (e) {
-      return results;
+      return streams;
     }
   });
 }
@@ -1249,6 +1244,7 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
       const episodeLinksMap = /* @__PURE__ */ new Map();
       const directLinkBlocks = [];
       const packLinkBlocks = [];
+      const packStreams = [];
       $("h3, h4").each((i, element) => {
         const $el = $(element);
         const text = $el.text();
@@ -1293,13 +1289,11 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
         yield Promise.all(packLinkBlocks.map((blockUrl) => __async(this, null, function* () {
           try {
             const packLinks = yield resolvePackEpisodeLinks(blockUrl, mediaUrl, targetEpisode);
-            packLinks.forEach((link) => {
+            for (const link of packLinks) {
               if (targetEpisode && link.episode !== Number(targetEpisode))
-                return;
-              if (!episodeLinksMap.has(link.episode))
-                episodeLinksMap.set(link.episode, []);
-              episodeLinksMap.get(link.episode).push(link.url);
-            });
+                continue;
+              packStreams.push(Object.assign({}, link, { releaseTitle: releaseTitles.get(blockUrl) || "" }));
+            }
           } catch (e) {
           }
         })));
@@ -1333,7 +1327,7 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
           return [];
         }
       })));
-      const allFinalLinks = results.flat();
+      const allFinalLinks = [...results.flat(), ...packStreams];
       const seenUrls = /* @__PURE__ */ new Set();
       const uniqueFinalLinks = allFinalLinks.filter((link) => {
         if (!link.url || link.url.includes(".zip"))
@@ -1629,11 +1623,7 @@ function joyaResolve(url, meta, state, depth, seen, type, season, episode, episo
     if(type==='tv' && !episodeSelected) {
       const links=joyaEpisodeLinks(html,url,season,episode);
       joyaLog('episode','S'+season+'E'+episode+': '+links.length+' candidates');
-      const result=[];
-      for(const item of links.slice(0,8)) {
-        try {result.push(...(yield joyaResolve(item.url,meta+' '+item.title,state,depth+1,seen,type,season,episode,true)));}
-        catch(error){joyaLog('episode-host',error.message);}
-      }
+      const result=(yield Promise.all(links.slice(0,8).map((item)=>joyaResolve(item.url,meta+' '+item.title,state,depth+1,seen,type,season,episode,true).then((r)=>r).catch((error)=>{joyaLog('episode-host',error.message);return [];})))).reduce((all,part)=>all.concat(part),[]);
       return result;
     }
     const candidates=[],unique=new Set();
@@ -1671,15 +1661,12 @@ function joyaResolve(url, meta, state, depth, seen, type, season, episode, episo
         }
       } catch(error){joyaLog('filepress',error.message);}
     }
-    const result=[];
     // Prefer the current public MultiCloud path before slower mirror fallbacks.
     const priority=link=>/multidownload\.[^/]+\/d\//i.test(link)?3:/multicloudlinks\.[^/]+\/view\//i.test(link)?2:0;
     candidates.sort((a,b)=>priority(b)-priority(a));
-    for(const next of candidates.slice(0,8)) {
-      try{result.push(...(yield joyaResolve(next,meta,state,depth+1,seen,type,season,episode,true)));}
-      catch(error){joyaLog('host-resolve',error.message);}
-      if(result.length)break; // One confirmed extraction route per release; avoid slow mirror fan-out.
-    }
+    // Resolve candidates concurrently; keep the first confirmed route (one extraction route per release).
+    const groups=(yield Promise.all(candidates.slice(0,8).map((next)=>joyaResolve(next,meta,state,depth+1,seen,type,season,episode,true).then((r)=>r).catch((error)=>{joyaLog('host-resolve',error.message);return [];}))));
+    const result=(groups.find((group)=>group && group.length) || []);
     if(!result.length)joyaLog('host-resolve','No supported media found on '+host);
     return result;
   });
@@ -1702,7 +1689,7 @@ function joyaGetStreams(id,type,season,episode) {
       const streams=[],seen=new Set();stage='resolve';
       const selected=rows.slice().sort((a,b)=>providerResolution(b.title)-providerResolution(a.title)).slice(0,12);
       function resolveRow(row) { return catalogAsync(function* () {
-        const releaseBudget={requests:0,limit:12,total:budget};
+        const releaseBudget={requests:0,limit:32,total:budget};
         joyaLog('release','Starting '+(providerResolution(row.title) || 'unknown')+'p');
         let links=[];
         try{links=yield joyaResolve(row.url,row.title,releaseBudget,0,new Set(),type,season,episode,false);}
