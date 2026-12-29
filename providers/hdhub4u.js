@@ -1,4 +1,4 @@
-// Nuvio Dual Providers 1.1.0. Edit src/ and run npm run build. See NOTICE.md.
+// Nuvio Dual Providers 1.1.1. Edit src/ and run npm run build. See NOTICE.md.
 // Only the HTTP URL features these providers need. Some Nuvio runtimes don't
 // expose URL; others provide a partial version whose hostname isn't writable.
 function ProviderURL(value, base) {
@@ -832,8 +832,16 @@ function hbLinksExtractor(url, depth = 0) {
       const response = yield providerFetch(url, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: url }) });
       const data = yield response.text();
       const $ = import_cheerio_without_node_native.default.load(data);
-      const links = [...new Set($("h3 a, h5 a, div.entry-content p a, div.entry-content a").map((i, el) => $(el).attr("href")).get().filter(Boolean))];
-      const results = yield Promise.all(links.map((l) => loadExtractor(providerHttpUrl(l, url), url, depth + 1)));
+      // HubCdn files have no name of their own; only the heading tells their resolution.
+      const headings = new Map();
+      $("h3, h4, h5, p").each((_, el) => {
+        const text = $(el).text();
+        $(el).find("a").each((_2, a) => { headings.set($(a).attr("href"), text); });
+      });
+      const links = [...new Set($("h3 a, h5 a, div.entry-content p a, div.entry-content a").map((i, el) => $(el).attr("href")).get().filter(Boolean))]
+        .filter((l) => !providerTooLow(headings.get(l) || ""));
+      const results = yield Promise.all(links.map((l) => loadExtractor(providerHttpUrl(l, url), url, depth + 1)
+        .then((found) => found.map((link) => Object.assign({}, link, { quality: link.quality || providerResolution(headings.get(l) || "") })))));
       return results.flat().map((link) => __spreadProps(__spreadValues({}, link), {
         source: `${link.source} Hblinks`
       }));

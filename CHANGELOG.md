@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- HDHub4u reads the resolution of HubCdn files from the Hblinks heading above them. They showed as "Unknown", which also let 480p and 720p files past the 1080p limit.
+
 ## 1.1.0
 
 - Results arrive much sooner in every provider. Nuvio waits for every timer to run out before it shows results, cancelled ones included, so a 15-second request limit cost 15 seconds each time. Limits now run in short steps.

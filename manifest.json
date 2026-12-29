@@ -1,6 +1,6 @@
 {
   "name": "Nuvio Scrapper",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "scrapers": [
     {
       "id": "4khdhub",
@@ -32,7 +32,7 @@
       "id": "hdhub4u",
       "name": "HDHub4u",
       "description": "HDHub4u streams with release tags, codecs and separate quality choices",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Community fork (upstream: Nuvio Team)",
       "supportedTypes": [
         "movie",

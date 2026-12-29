@@ -79,3 +79,16 @@ test('getStreams derives quality from release title when the link has no resolut
   assert.equal(streams.length, 1);
   assert.equal(streams[0].quality, '1080p');
 });
+
+test('Hblinks headings give nameless HubCdn files a resolution and drop those below 1080p', async () => {
+  const row = (label, id) => `<h3>${label} &#8211; <a href="https://hubcdn.test/file/${id}">Instant</a></h3>`;
+  const c = load((url) => {
+    if (url === 'https://hblinks.test/archives/1') return { body: `<div class="entry-content">${row('480p', 'a')}${row('720p', 'b')}${row('1080p', 'c')}${row('Bonus', 'd')}</div>` };
+    const id = url.split('/').pop();
+    if (url.includes('hubcdn.test')) return { body: `<script>var reurl = "https://cdn.example/${id}";</script>` };
+    return { headers: { 'content-range': 'bytes 0-1/1024' } };
+  });
+  const links = await c.hbLinksExtractor('https://hblinks.test/archives/1');
+  assert.deepEqual(Array.from(links, (link) => [link.url, link.quality]), [['https://cdn.example/c', 1080], ['https://cdn.example/d', 0]]);
+  assert.equal(c.calls.some((call) => /\/file\/[ab]$/.test(call.url)), false);
+});
