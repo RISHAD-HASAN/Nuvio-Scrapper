@@ -118,3 +118,19 @@ test('HDHub4u hides deleted, over-quota, unreachable and web page links', async 
   const streams = await c.module.exports.getStreams('1', 'movie');
   assert.deepEqual(Array.from(streams, s => new URL(s.url).hostname).sort(), ['busy.example', 'ok.example']);
 });
+
+test('HDHub4u follows volume pages by episode range and reads EP headings', async () => {
+  const link = (name) => `<a href="https://cdn.example/${name}.mkv">Drive</a>`;
+  const pages = {
+    '/vol-3/': `<h3>EP-08 [FINAL EP] ${link('E08.a')}</h3><div><h2>EPiSODE 8 | ${link('E08.b')}</h2><hr>
+      <h4><a href="/vol-1/">VOL – 1 [E01-04] HERE</a></h4><hr><h4><a href="/vol-2/">VOL – 2 [E05-07] HERE</a></h4></div>`,
+    '/vol-1/': [1, 2, 3, 4].map(n => `<h4>EPiSODE ${n}</h4><p>${link('E0' + n)}</p><hr>`).join(''),
+    '/vol-2/': [5, 6, 7].map(n => `<h4>EPiSODE ${n}</h4><p>${link('E0' + n)}</p><hr>`).join('') + '<h4><a href="/vol-1/">VOL – 1 [E01-04] HERE</a></h4>'
+  };
+  const c = load(url => url.includes('raw.githubusercontent.com') ? { body: '{}' } : { body: `<html><body>${pages[new URL(url).pathname] || ''}</body></html>` });
+  for (const [episode, files] of [[1, ['E01']], [6, ['E06']], [8, ['E08.a', 'E08.b']], [9, []]]) {
+    const { finalLinks } = await c.getDownloadLinks('https://series.test/vol-3/', 'tv', episode);
+    assert.deepEqual(Array.from(finalLinks, l => l.url).sort(), files.map(name => `https://cdn.example/${name}.mkv`), `episode ${episode}`);
+    assert.ok(finalLinks.every(l => l.episode === episode));
+  }
+});

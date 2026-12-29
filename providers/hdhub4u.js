@@ -1,4 +1,4 @@
-// Nuvio Dual Providers 1.1.1. Edit src/ and run npm run build. See NOTICE.md.
+// Nuvio Dual Providers 1.1.2. Edit src/ and run npm run build. See NOTICE.md.
 // Only the HTTP URL features these providers need. Some Nuvio runtimes don't
 // expose URL; others provide a partial version whose hostname isn't writable.
 function ProviderURL(value, base) {
@@ -1279,7 +1279,10 @@ function resolvePackEpisodeLinks(blockUrl, referer, targetEpisode) {
     }
   });
 }
-function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
+var EPISODE_HEADING = /(?:EPiSODE\s*[-:]?\s*(\d+)|\bE(?:P\s*[-:.]?\s*)?(\d+)\b)/i;
+// "VOL – 1 [E01-04]": the last episode of a range that starts at an E number.
+var EPISODE_RANGE = /\bE(?:P(?:isodes?)?\s*[-:.]?\s*)?(\d+)\s*[-–—]\s*(?:EP?)?\s*(\d+)\b/i;
+function getDownloadLinks(mediaUrl, mediaType, targetEpisode, isVolume = false) {
   return __async(this, null, function* () {
     const domain = yield getCurrentDomain();
     if (mediaUrl.includes("hdhub4u.")) {
@@ -1297,7 +1300,7 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
     // so label the tags the episode scan below has to recognise.
     const $ = import_cheerio_without_node_native2.default.load(data.replace(/<(hr|h[1-6])\b/gi, '<$1 data-tag="$1"'));
     const releaseTitles = new Map();
-    $("h3, h4, h5").each((_, heading) => {
+    $("h2, h3, h4, h5").each((_, heading) => {
       const title = $(heading).text().trim();
       $(heading).find("a").each((_, link) => {
         const href = $(link).attr("href");
@@ -1334,11 +1337,19 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
       const directLinkBlocks = [];
       const packLinkBlocks = [];
       const packStreams = [];
-      $("h3, h4").each((i, element) => {
+      const volumes = [];
+      $("h2, h3, h4").each((i, element) => {
         const $el = $(element);
         const text = $el.text();
         const anchors = $el.find("a");
         const links = anchors.map((i2, a) => $(a).attr("href")).get();
+        // A long season can be split over pages that link to each other by episode range.
+        const range = text.match(EPISODE_RANGE);
+        const volume = range && links.map((link) => providerHttpUrl(link, mediaUrl)).find((link) => link && new ProviderURL(link).hostname === new ProviderURL(mediaUrl).hostname);
+        if (volume) {
+          if (!isVolume && targetEpisode >= Number(range[1]) && targetEpisode <= Number(range[2])) volumes.push(volume);
+          return;
+        }
         const isDirectLinkBlock = anchors.get().some((a) => $(a).text().match(/1080|720|4K|2160/i));
         if (isDirectLinkBlock) {
           anchors.each((_, a) => {
@@ -1349,7 +1360,7 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
           });
           return;
         }
-        const episodeMatch = text.match(/(?:EPiSODE\s*[-:]?\s*(\d+)|\bE(\d+)\b)/i);
+        const episodeMatch = text.match(EPISODE_HEADING);
         if (episodeMatch) {
           const epNum = parseInt(episodeMatch[1] || episodeMatch[2]);
           if (!episodeLinksMap.has(epNum))
@@ -1360,7 +1371,8 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
             // Stop at a separator or the next episode's heading.
             const tag = nextElement.attr("data-tag") || "";
             if (/^hr$/i.test(tag)) break;
-            if (/^h\d$/i.test(tag) && /\b(?:episode\s*[-:]?\s*\d+|E\d+)\b/i.test(nextElement.text())) break;
+            if (/^h\d$/i.test(tag) && EPISODE_HEADING.test(nextElement.text())) break;
+            if (nextElement.find("h2, h3, h4").get().some((heading) => EPISODE_HEADING.test($(heading).text()))) break;
             const siblingLinks = nextElement.find("a[href]").map((i2, a) => $(a).attr("href")).get();
             episodeLinksMap.get(epNum).push(...siblingLinks);
             nextElement = nextElement.next();
@@ -1416,7 +1428,8 @@ function getDownloadLinks(mediaUrl, mediaType, targetEpisode) {
           return [];
         }
       })));
-      const allFinalLinks = [...results.flat(), ...packStreams];
+      const volumeLinks = yield Promise.all([...new Set(volumes)].map((url) => getDownloadLinks(url, mediaType, targetEpisode, true).then((page) => page.finalLinks).catch(() => [])));
+      const allFinalLinks = [...results.flat(), ...packStreams, ...volumeLinks.flat()];
       const seenUrls = /* @__PURE__ */ new Set();
       const uniqueFinalLinks = allFinalLinks.filter((link) => {
         if (!link.url || link.url.includes(".zip"))

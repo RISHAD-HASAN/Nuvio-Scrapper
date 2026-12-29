@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- HDHub4u finds episodes of seasons that are split over several pages, such as "VOL 1 [E01-04]", and reads "EP-08" and `<h2>` episode headings.
+
 ## 1.1.1
 
 - HDHub4u reads the resolution of HubCdn files from the Hblinks heading above them. They showed as "Unknown", which also let 480p and 720p files past the 1080p limit.
